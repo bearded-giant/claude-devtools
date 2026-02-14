@@ -17,12 +17,15 @@ function nativeModuleStub(): Plugin {
   const STUB_ID = '\0native-stub'
   return {
     name: 'native-module-stub',
+    enforce: 'pre',
     resolveId(source) {
       if (source.endsWith('.node')) return STUB_ID
       return null
     },
     load(id) {
-      if (id === STUB_ID) return 'export default {}'
+      if (id === STUB_ID) return 'module.exports = {}'
+      // catch any .node file that bypassed resolveId
+      if (id.endsWith('.node') && !id.startsWith('\0')) return 'module.exports = {}'
       return null
     }
   }
@@ -31,10 +34,10 @@ function nativeModuleStub(): Plugin {
 export default defineConfig({
   main: {
     plugins: [
+      nativeModuleStub(),
       externalizeDepsPlugin({
         exclude: prodDeps
-      }),
-      nativeModuleStub()
+      })
     ],
     resolve: {
       alias: {
